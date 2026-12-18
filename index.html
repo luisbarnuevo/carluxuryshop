@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VELOR — Luxury Motor Gallery</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+:root{--gold:#d9b879;--white:#f4f2ed;--muted:#9a9a9a;--panel:rgba(12,14,17,.88)}
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#080a0d;color:var(--white);font-family:'DM Sans',sans-serif}
+canvas{display:block}#loading{position:fixed;inset:0;background:#080a0d;display:grid;place-items:center;z-index:20;transition:opacity .7s}
+.load-inner{text-align:center}.brand{font:800 30px Manrope;letter-spacing:9px}.brand span{color:var(--gold)}.load-line{width:180px;height:2px;background:#282828;margin:24px auto;overflow:hidden}.load-line i{display:block;height:100%;width:40%;background:var(--gold);animation:load 1s infinite alternate}@keyframes load{to{transform:translateX(150px)}}
+#hud{position:fixed;inset:0;pointer-events:none}
+.topbar{position:absolute;top:0;left:0;right:0;padding:25px 34px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(#080a0dd9,transparent)}
+.logo{font:800 19px Manrope;letter-spacing:6px}.logo span{color:var(--gold)}.top-right{font-size:10px;letter-spacing:2px;color:#b9b9b9;text-transform:uppercase}
+.intro{position:absolute;left:36px;top:45%;transform:translateY(-50%);max-width:290px;text-shadow:0 2px 15px #000}
+.eyebrow{font-size:10px;letter-spacing:3px;color:var(--gold);text-transform:uppercase;margin-bottom:12px}
+.intro h1{font:700 clamp(30px,4vw,48px)/1.05 Manrope;margin:0 0 14px;letter-spacing:-2px}.intro p{color:#b7b8ba;font-size:13px;line-height:1.7;margin:0}
+.controls{position:absolute;bottom:25px;left:30px;display:flex;gap:18px;align-items:center;color:#c4c4c4;font-size:10px;letter-spacing:1px;text-transform:uppercase}
+.key{display:inline-grid;place-items:center;min-width:23px;height:23px;border:1px solid #666;border-radius:4px;color:#fff;margin-right:5px;font-size:10px}
+.hint{position:absolute;bottom:27px;right:30px;color:#aaa;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;text-align:right}
+#prompt{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);padding:12px 18px;background:#101317eF;border:1px solid #66583e;border-radius:3px;font-size:11px;letter-spacing:1.4px;display:none}
+#prompt b{color:var(--gold)}
+#crosshair{position:absolute;left:50%;top:50%;width:5px;height:5px;border:1px solid #ffffff9c;border-radius:50%;transform:translate(-50%,-50%)}
+#panel{position:fixed;inset:0;background:#050608d9;backdrop-filter:blur(12px);z-index:10;display:none;grid-template-columns:1.15fr .85fr;align-items:stretch}
+#viewer{position:relative;min-height:100vh;background:radial-gradient(ellipse at center,#24282c,#090b0e 70%)}
+#viewer canvas{width:100%;height:100%}
+.viewer-label{position:absolute;left:30px;top:28px;color:#aaa;font-size:10px;letter-spacing:2px;text-transform:uppercase}
+.viewer-tip{position:absolute;bottom:28px;left:30px;color:#8c8c8c;font-size:10px;letter-spacing:1px}
+.details{padding:8vh 6vw 40px 4vw;display:flex;flex-direction:column;justify-content:center;position:relative}
+.close{position:absolute;right:28px;top:25px;background:none;border:1px solid #555;color:white;width:38px;height:38px;font-size:20px;cursor:pointer}
+.close:hover{border-color:var(--gold);color:var(--gold)}
+.tag{color:var(--gold);font-size:10px;letter-spacing:3px;text-transform:uppercase}
+.details h2{font:700 clamp(28px,4vw,48px)/1.1 Manrope;letter-spacing:-1.8px;margin:13px 0 12px}
+.description{color:#aaa;font-size:13px;line-height:1.8;max-width:430px}
+.specs{display:grid;grid-template-columns:1fr 1fr;gap:20px 25px;margin:35px 0;padding:25px 0;border-top:1px solid #343638;border-bottom:1px solid #343638}
+.spec small{display:block;color:#858585;text-transform:uppercase;font-size:9px;letter-spacing:2px;margin-bottom:8px}.spec strong{font:600 19px Manrope}
+.note{font-size:10px;color:#777;line-height:1.6}
+#toast{position:fixed;top:85px;left:50%;transform:translateX(-50%);padding:9px 15px;background:#15191d;border:1px solid #555;color:#ddd;font-size:11px;display:none;z-index:5}
+@media(max-width:800px){.intro{top:27%;left:22px;max-width:240px}.intro h1{font-size:31px}.controls{left:18px;bottom:18px;gap:8px;flex-wrap:wrap;max-width:75%}.hint{display:none}#panel{grid-template-columns:1fr;grid-template-rows:45vh 55vh;overflow:auto}#viewer{min-height:45vh}.details{padding:25px 25px 35px}.details h2{font-size:30px}.specs{margin:18px 0;padding:15px 0;gap:12px}.spec strong{font-size:16px}.close{right:15px;top:15px;z-index:2}}
+</style>
+</head>
+<body>
+<div id="loading"><div class="load-inner"><div class="brand">VELOR<span>.</span></div><div class="load-line"><i></i></div><div style="color:#777;font-size:9px;letter-spacing:3px">PREPARANDO EXPERIENCIA</div></div></div>
+<div id="hud">
+ <div class="topbar"><div class="logo">VELOR<span>.</span></div><div class="top-right">Luxury Motor Gallery &nbsp;·&nbsp; Explore freely</div></div>
+ <div class="intro"><div class="eyebrow">The art of performance</div><h1>Más que<br>automóviles.</h1><p>Descubre una colección extraordinaria de ingeniería, diseño y velocidad. Camina por la galería y encuentra tu próximo sueño.</p></div>
+ <div id="crosshair"></div>
+ <div class="controls"><span><i class="key">W</i><i class="key">A</i><i class="key">S</i><i class="key">D</i> MOVER</span><span><i class="key">MOUSE</i> MIRAR</span><span><i class="key">E</i> EXAMINAR</span><span><i class="key">ESC</i> LIBERAR</span></div>
+ <div class="hint">Explora la colección<br>12 vehículos · 4 marcas</div>
+ <div id="prompt">PULSA <b>E</b> PARA EXAMINAR</div>
+</div>
+<div id="toast"></div>
+<div id="panel">
+ <div id="viewer"><div class="viewer-label">VELOR / VEHICLE INSPECTION</div><div class="viewer-tip">ARRASTRA PARA ROTAR · RUEDA PARA ACERCAR</div></div>
+ <div class="details"><button class="close" id="close">×</button><div class="tag" id="brand">LAMBORGHINI</div><h2 id="name">Aventador SVJ</h2><p class="description" id="desc"></p><div class="specs" id="specs"></div><p class="note">Las especificaciones son orientativas y pueden variar según el año, versión y mercado. Modelo 3D estilizado creado para esta experiencia interactiva.</p></div>
+</div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const $=s=>document.querySelector(s);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x89939a);scene.fog=new THREE.Fog(0x89939a,38,85);
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,150);camera.position.set(0,1.7,15);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe4efff,0x34302b,2));
+const sun=new THREE.DirectionalLight(0xffe5c2,3.2);sun.position.set(-12,18,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-35;sun.shadow.camera.right=35;sun.shadow.camera.top=35;sun.shadow.camera.bottom=-35;scene.add(sun);
+const area=new THREE.PointLight(0xffdca6,35,35);area.position.set(0,8,0);scene.add(area);
+const mat=(color,rough=.5,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+const floorMat=mat(0x25282b,.28,.35),wallMat=mat(0x25292e,.75),black=mat(0x080a0d,.25,.25),glass=new THREE.MeshPhysicalMaterial({color:0x9dc8db,roughness:.08,metalness:.1,transparent:true,opacity:.18});
+function box(parent,x,y,z,w,h,d,material){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function cylinder(parent,x,y,z,r1,r2,h,material,segments=32){let m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),material);m.position.set(x,y,z);parent.add(m);return m}
+// Architecture
+box(scene,0,-.28,0,48,.5,42,floorMat);
+box(scene,0,9,-20,48,.5,2,wallMat);box(scene,-24,4,-1,1,8,40,wallMat);box(scene,24,4,-1,1,8,40,wallMat);
+box(scene,0,10,0,48,.5,42,mat(0x171a1f,.8));
+for(let x=-20;x<=20;x+=10){box(scene,x,5,-19.85,.16,8,.18,mat(0x68737a,.25,.65));box(scene,x,5,19.85,.16,8,.18,mat(0x68737a,.25,.65))}
+for(let z=-15;z<=15;z+=10){box(scene,-23.85,5,z,.18,8,.18,mat(0x68737a,.25,.65));box(scene,23.85,5,z,.18,8,.18,mat(0x68737a,.25,.65))}
+for(let x=-15;x<=15;x+=10){box(scene,x,5,19.75,9.7,7.8,.12,glass);box(scene,x,1.1,19.65,9.7,.12,.3,mat(0x6b7479,.3,.7))}
+for(let x=-20;x<=20;x+=5){let light=new THREE.PointLight(0xffe1b0,16,13);light.position.set(x,8,0);scene.add(light);let fixture=box(scene,x,9.65,0,2,.12,.65,mat(0xe5d7b9,.3,.3))}
+for(let x=-20;x<=20;x+=10){box(scene,x,9.7,-10,3,.12,.5,mat(0xf0dcb8,.25,.4))}
+for(let x=-20;x<=20;x+=10){box(scene,x,0.01,0,7,.025,12,mat(0x34383b,.6));}
+// Outside street, sidewalk, road and simple city
+box(scene,0,-.5,25,100,.5,20,mat(0x55595b,.95));box(scene,0,-.5,38,100,.5,12,mat(0x24272a,.95));
+for(let x=-45;x<50;x+=8)box(scene,x,-.22,38,.15,.04,3,mat(0xe5d7a0));
+for(let i=0;i<12;i++){let x=-42+i*8;let h=7+(i*7%11);let b=box(scene,x,h/2,49,5,h,5,mat([0x555d66,0x77736c,0x4c555e][i%3],.9));for(let y=1;y<h-1;y+=2)for(let xx=-1.5;xx<=1.5;xx+=1.5)box(scene,x+xx,y,46.45,.55,.8,.08,mat(0x9baeb8,.35));}
+// Sign
+const sign=box(scene,0,7,-19.65,8,1.6,.18,black);
+function textTexture(text){let c=document.createElement('canvas');c.width=1024;c.height=256;let ctx=c.getContext('2d');ctx.fillStyle='#111519';ctx.fillRect(0,0,1024,256);ctx.fillStyle='#d9b879';ctx.font='bold 100px Arial';ctx.textAlign='center';ctx.fillText(text,512,160);let t=new THREE.CanvasTexture(c);return t}
+let signMesh=new THREE.Mesh(new THREE.PlaneGeometry(7.8,1.4),new THREE.MeshBasicMaterial({map:textTexture('V E L O R'),toneMapped:false}));signMesh.position.set(0,7,-19.53);scene.add(signMesh);
+
+// Car data
+const cars=[
+{brand:'Lamborghini',name:'Aventador SVJ',type:'Superdeportivo V12',power:'770 CV',engine:'6.5L V12',speed:'350 km/h',zero:'2,8 s',color:0xd9bd25,desc:'Un superdeportivo radical con motor V12 atmosférico, aerodinámica activa ALA 2.0 y una silueta inconfundible.'},
+{brand:'Lamborghini',name:'Huracán EVO',type:'Superdeportivo V10',power:'640 CV',engine:'5.2L V10',speed:'325 km/h',zero:'2,9 s',color:0x9bca32,desc:'Precisión italiana y un motor V10 atmosférico. Su diseño esculpido combina agilidad, tecnología y carácter.'},
+{brand:'Lamborghini',name:'Revuelto',type:'Híbrido enchufable V12',power:'1.015 CV',engine:'V12 + 3 motores eléctricos',speed:'Más de 350 km/h',zero:'2,5 s',color:0xb6b8bd,desc:'La nueva era del V12 de Lamborghini: arquitectura híbrida de alto rendimiento y diseño futurista.'},
+{brand:'Ferrari',name:'SF90 Stradale',type:'Superdeportivo híbrido',power:'1.000 CV',engine:'4.0L V8 biturbo + eléctricos',speed:'340 km/h',zero:'2,5 s',color:0xb51220,desc:'Tecnología híbrida derivada de la competición con tracción total y una respuesta extraordinaria.'},
+{brand:'Ferrari',name:'488 GTB',type:'Berlinetta V8',power:'670 CV',engine:'3.9L V8 biturbo',speed:'330 km/h',zero:'3,0 s',color:0xc41b20,desc:'Una berlinetta de motor central que une tradición deportiva, aerodinámica eficiente y un V8 turbo.'},
+{brand:'Ferrari',name:'812 Superfast',type:'Gran turismo V12',power:'800 CV',engine:'6.5L V12',speed:'340 km/h',zero:'2,9 s',color:0x8d1017,desc:'Gran turismo de motor delantero con un V12 atmosférico que representa la esencia de Ferrari.'},
+{brand:'Mercedes-Benz',name:'AMG GT',type:'Coupé deportivo',power:'585 CV',engine:'4.0L V8 biturbo',speed:'318 km/h',zero:'3,6 s',color:0x253e50,desc:'Un coupé de altas prestaciones que combina elegancia, lujo y el carácter deportivo de AMG.'},
+{brand:'Mercedes-Benz',name:'G 63 AMG',type:'SUV de lujo',power:'585 CV',engine:'4.0L V8 biturbo',speed:'220 km/h',zero:'4,5 s',color:0x77766e,desc:'El icónico todoterreno con presencia inconfundible, acabados exclusivos y potencia AMG.'},
+{brand:'Mercedes-Benz',name:'S-Class',type:'Sedán de lujo',power:'496 CV aprox.',engine:'6 cilindros / híbrido suave',speed:'250 km/h',zero:'5,0 s aprox.',color:0x252a30,desc:'Una referencia de confort y tecnología, con una cabina refinada y sistemas avanzados de asistencia.'},
+{brand:'BMW',name:'M4 Competition',type:'Coupé deportivo',power:'510 CV',engine:'3.0L seis cilindros biturbo',speed:'290 km/h',zero:'3,9 s',color:0x1761a0,desc:'El carácter M en un coupé musculoso: motor de seis cilindros, chasis preciso y diseño agresivo.'},
+{brand:'BMW',name:'i8',type:'Deportivo híbrido',power:'374 CV',engine:'1.5L híbrido enchufable',speed:'250 km/h',zero:'4,4 s',color:0x5b9c91,desc:'Un deportivo híbrido de diseño futurista, puertas de apertura vertical y construcción ligera.'},
+{brand:'BMW',name:'M8 Competition',type:'Gran coupé de lujo',power:'625 CV',engine:'4.4L V8 biturbo',speed:'305 km/h',zero:'3,2 s',color:0x393c42,desc:'Gran turismo de altas prestaciones que mezcla potencia V8, refinamiento y comodidad para viajar.'}
+];
+const paintMats=cars.map(c=>new THREE.MeshPhysicalMaterial({color:c.color,metalness:.72,roughness:.23,clearcoat:1,clearcoatRoughness:.12}));
+const tireMat=mat(0x090a0b,.92),rimMat=mat(0x9da4a8,.25,.9),windowMat=new THREE.MeshPhysicalMaterial({color:0x101d25,metalness:.65,roughness:.12,transparent:true,opacity:.92}),lampMat=new THREE.MeshStandardMaterial({color:0xe8f3ff,emissive:0xb7dfff,emissiveIntensity:1.5}),tailMat=new THREE.MeshStandardMaterial({color:0xff1616,emissive:0x7d0000,emissiveIntensity:1.5});
+function makeCar(data,index){
+ let g=new THREE.Group();g.userData={car:data,index};let p=paintMats[index];
+ // low sculpted chassis and upper body, stylized vehicle silhouette
+ let base=box(g,0,.76,0,2.25,.52,4.35,p);base.geometry.dispose();base.geometry=new THREE.BoxGeometry(2.25,.52,4.35);
+ let hood=box(g,0,1.02,-1.35,2.12,.24,1.55,p);
+ let rear=box(g,0,1.02,1.55,2.12,.3,1.15,p);
+ let cabin=box(g,0,1.42,.05,1.62,.78,2.05,windowMat);
+ // sloped front and rear windshield accents
+ let roof=box(g,0,1.85,.12,1.5,.12,1.15,p);
+ let windshield=box(g,0,1.48,-.78,1.53,.52,.08,windowMat);windshield.rotation.x=-.28;
+ let backglass=box(g,0,1.48,1.0,1.53,.52,.08,windowMat);backglass.rotation.x=.28;
+ // side lower skirts
+ for(let s of [-1,1]){box(g,s*1.1,.61,0,.12,.19,3.4,black);box(g,s*1.13,1.1,.1,.06,.25,1.2,p)}
+ // front and rear details
+ box(g,0,.67,-2.19,1.8,.16,.08,black);box(g,0,.68,2.19,1.8,.14,.08,black);
+ for(let s of [-1,1]){box(g,s*.78,1.0,-2.17,.38,.12,.07,lampMat);box(g,s*.78,1.02,2.17,.38,.1,.07,tailMat)}
+ // wheels
+ for(let s of [-1,1])for(let z of [-1.38,1.42]){
+  let wheel=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.28,32),tireMat);wheel.rotation.z=Math.PI/2;wheel.position.set(s*1.12,.55,z);wheel.castShadow=true;g.add(wheel);
+  let rim=new THREE.Mesh(new THREE.CylinderGeometry(.29,.29,.295,24),rimMat);rim.rotation.z=Math.PI/2;rim.position.copy(wheel.position);g.add(rim);
+  let hub=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.31,16),black);hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);g.add(hub);
+  for(let k=0;k<5;k++){let spoke=box(g,s*1.275,.55,z,.035,.48,.045,mat(0xd5d8d9,.25,.9));spoke.rotation.x=k*Math.PI/5}
+ }
+ // mirrors, spoiler and grille
+ for(let s of [-1,1])box(g,s*1.0,1.55,-.65,.25,.12,.3,p);
+ box(g,0,.63,-2.22,.85,.18,.04,black);
+ if(index%3===0){box(g,0,1.25,2.12,1.7,.08,.16,black);for(let s of [-1,1])box(g,s*.78,1.2,2.05,.08,.4,.1,black)}
+ g.position.y=0;return g;
+}
+const positions=[[-14,-11],[-5,-11],[5,-11],[14,-11],[-14,-1],[-5,-1],[5,-1],[14,-1],[-14,9],[-5,9],[5,9],[14,9]];
+const carGroups=[];
+cars.forEach((c,i)=>{let g=makeCar(c,i);g.position.set(positions[i][0],0,positions[i][1]);g.rotation.y=Math.PI;scene.add(g);carGroups.push(g);
+ let pad=new THREE.Mesh(new THREE.CylinderGeometry(3.2,3.2,.08,64),mat(0x34383b,.4,.5));pad.position.set(positions[i][0],-.02,positions[i][1]);scene.add(pad);
+ let pl=new THREE.PointLight(c.color,3,7);pl.position.set(positions[i][0],4,positions[i][1]);scene.add(pl);
+ // floating brand/model plaque
+ let plaque=box(scene,positions[i][0],2.55,positions[i][1]-3.2,2.8,.45,.08,mat(0x111519,.4,.3));
+ let can=document.createElement('canvas');can.width=512;can.height=128;let ctx=can.getContext('2d');ctx.fillStyle='#111519';ctx.fillRect(0,0,512,128);ctx.fillStyle='#d9b879';ctx.font='bold 29px Arial';ctx.textAlign='center';ctx.fillText(c.brand.toUpperCase(),256,48);ctx.fillStyle='#eeeeee';ctx.font='26px Arial';ctx.fillText(c.name,256,91);
+ let tex=new THREE.CanvasTexture(can);let label=new THREE.Mesh(new THREE.PlaneGeometry(2.7,.42),new THREE.MeshBasicMaterial({map:tex,toneMapped:false}));label.position.set(positions[i][0],2.55,positions[i][1]-3.14);scene.add(label);
+});
+// first-person movement
+const controls=new PointerLockControls(camera,renderer.domElement);const keys={};let current=null;
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE'&&current&&!$('#panel').style.display.includes('grid'))openCar(current.userData.index)});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+renderer.domElement.addEventListener('click',()=>{if($('#panel').style.display!=='grid')controls.lock()});
+controls.addEventListener('lock',()=>{$('.intro').style.opacity='.2'});
+controls.addEventListener('unlock',()=>{$('.intro').style.opacity='1'});
+const clock=new THREE.Clock();let velocity=new THREE.Vector3(),direction=new THREE.Vector3();
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);
+ if(controls.isLocked){direction.set(0,0,0);if(keys.KeyW||keys.ArrowUp)direction.z-=1;if(keys.KeyS||keys.ArrowDown)direction.z+=1;if(keys.KeyA||keys.ArrowLeft)direction.x-=1;if(keys.KeyD||keys.ArrowRight)direction.x+=1;direction.normalize();let speed=keys.ShiftLeft?10:5.5;
+ controls.moveForward(-direction.z*speed*dt);controls.moveRight(direction.x*speed*dt);camera.position.y=1.7;camera.position.x=THREE.MathUtils.clamp(camera.position.x,-21.5,21.5);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-17.5,17.5);
+ let nearest=null,dist=4.1;for(let g of carGroups){let d=camera.position.distanceTo(new THREE.Vector3(g.position.x,1,g.position.z));if(d<dist){dist=d;nearest=g}}
+ current=nearest;$('#prompt').style.display=current?'block':'none';
+ }else{current=null;$('#prompt').style.display='none'}
+ renderer.render(scene,camera)}
+animate();
+$('#loading').style.opacity='0';setTimeout(()=>$('#loading').remove(),800);
+let viewRenderer=null,viewScene=null,viewCamera=null,orbit=null,viewCar=null;
+function openCar(i){let data=cars[i];$('#brand').textContent=data.brand.toUpperCase();$('#name').textContent=data.name;$('#desc').textContent=data.desc;
+ let specs=[['Potencia',data.power],['Motor',data.engine],['Velocidad máxima',data.speed],['0–100 km/h',data.zero]];
+ $('#specs').innerHTML=specs.map(s=>`<div class="spec"><small>${s[0]}</small><strong>${s[1]}</strong></div>`).join('');
+ $('#panel').style.display='grid';controls.unlock();
+ const host=$('#viewer');if(viewRenderer){viewRenderer.dispose();host.querySelectorAll('canvas').forEach(c=>c.remove())}
+ viewScene=new THREE.Scene();viewScene.background=new THREE.Color(0x15191e);viewCamera=new THREE.PerspectiveCamera(40,host.clientWidth/host.clientHeight,.1,100);viewCamera.position.set(7,4.2,8);
+ viewRenderer=new THREE.WebGLRenderer({antialias:true,alpha:false});viewRenderer.setPixelRatio(Math.min(devicePixelRatio,2));viewRenderer.setSize(host.clientWidth,host.clientHeight);viewRenderer.shadowMap.enabled=true;viewRenderer.toneMapping=THREE.ACESFilmicToneMapping;viewRenderer.toneMappingExposure=1.2;host.appendChild(viewRenderer.domElement);
+ viewScene.add(new THREE.HemisphereLight(0xffffff,0x252a31,2));let l=new THREE.DirectionalLight(0xffe1b2,3);l.position.set(5,9,7);l.castShadow=true;viewScene.add(l);let l2=new THREE.PointLight(0x6d9ac4,25,18);l2.position.set(-5,3,-3);viewScene.add(l2);
+ let ground=new THREE.Mesh(new THREE.CircleGeometry(6,64),mat(0x252a30,.3,.5));ground.rotation.x=-Math.PI/2;ground.position.y=-.08;viewScene.add(ground);
+ viewCar=makeCar(data,i);viewCar.rotation.y=-.5;viewScene.add(viewCar);
+ orbit=new OrbitControls(viewCamera,viewRenderer.domElement);orbit.enableDamping=true;orbit.target.set(0,1,0);orbit.minDistance=5;orbit.maxDistance=14;orbit.maxPolarAngle=Math.PI*.48;
+ function draw(){if($('#panel').style.display!=='grid')return;requestAnimationFrame(draw);orbit.update();viewRenderer.render(viewScene,viewCamera)}draw();
+}
+$('#close').onclick=()=>{$('#panel').style.display='none';if(viewRenderer){viewRenderer.dispose();viewRenderer=null}if(!matchMedia('(pointer:coarse)').matches)controls.lock()};
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);if(viewRenderer&&viewCamera){let h=$('#viewer');viewCamera.aspect=h.clientWidth/h.clientHeight;viewCamera.updateProjectionMatrix();viewRenderer.setSize(h.clientWidth,h.clientHeight)}});
+let toastTimer;function toast(msg){$('#toast').textContent=msg;$('#toast').style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').style.display='none',2500)}
+document.addEventListener('keydown',e=>{if(e.code==='Escape'&&$('#panel').style.display==='grid'){$('#close').click()}});
+</script>
+</body>
+</html>
